@@ -1,4 +1,4 @@
-name: Sync official IIHF data
+name: Sync official IIHF data and publish website
 on:
   workflow_dispatch:
   schedule:
@@ -8,27 +8,35 @@ on:
     paths:
       - "sync_iihf.py"
       - ".github/workflows/sync.yml"
+      - "index.html"
+      - "standings.html"
+      - "data/**"
 permissions:
   contents: write
   pages: write
   id-token: write
 concurrency:
   group: world-juniors-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
-  sync-and-publish:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install requests beautifulsoup4
-      - run: python sync_iihf.py
-      - name: Update site data
+      - name: Try to sync official IIHF data
+        id: sync
+        continue-on-error: true
         run: |
-          cp out/data/results.json data/results.json
-          cp out/data/standings.json data/standings.json
+          pip install requests beautifulsoup4
+          python sync_iihf.py
+      - name: Update site data if sync succeeded
+        if: steps.sync.outcome == 'success'
+        run: |
+          if [ -f out/data/results.json ]; then cp out/data/results.json data/results.json; fi
+          if [ -f out/data/standings.json ]; then cp out/data/standings.json data/standings.json; fi
       - name: Commit refreshed data
         run: |
           if ! git diff --quiet -- data; then
