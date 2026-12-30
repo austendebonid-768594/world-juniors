@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T13:00:00Z",
+  "updatedAt": "2026-12-30T22:00:00Z",
   "results": {
     "CZE-NOR": {
       "home": "CZE",
@@ -112,6 +112,15 @@
       "awayScore": 1,
       "overtime": false,
       "status": "FINAL"
+    },
+    "NOR-LAT": {
+      "home": "NOR",
+      "away": "LAT",
+      "homeScore": 2,
+      "awayScore": 3,
+      "overtime": false,
+      "status": "FINAL"
     }
-  }
+  },
+  "source": "https://www.iihf.com/tournaments/2027/iihf-world-junior-championship-2027/games"
 }
