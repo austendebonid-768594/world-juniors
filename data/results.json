@@ -1,0 +1,117 @@
+{
+  "updatedAt": "2026-12-30T13:00:00Z",
+  "results": {
+    "CZE-NOR": {
+      "home": "CZE",
+      "away": "NOR",
+      "homeScore": 8,
+      "awayScore": 3,
+      "overtime": false,
+      "status": "FINAL"
+    },
+    "SWE-FIN": {
+      "home": "SWE",
+      "away": "FIN",
+      "homeScore": 2,
+      "awayScore": 5,
+      "overtime": false,
+      "status": "FINAL"
+    },
+    "CAN-SUI": {
+      "home": "CAN",
+      "away": "SUI",
+      "homeScore": 7,
+      "awayScore": 3,
+      "overtime": false,
+      "status": "FINAL"
+    },
+    "USA-GER": {
+      "home": "USA",
+      "away": "GER",
+      "homeScore": 6,
+      "awayScore": 3,
+      "overtime": false,
+      "status": "FINAL"
+    },
+    "LAT-CZE": {
+      "home": "LAT",
+      "away": "CZE",
+      "homeScore": 1,
+      "awayScore": 4,
+      "overtime": false,
+      "status": "FINAL"
+    },
+    "SVK-SWE": {
+      "home": "SVK",
+      "away": "SWE",
+      "homeScore": 2,
+      "awayScore": 5,
+      "overtime": false,
+      "status": "FINAL"
+    },
+    "SUI-NOR": {
+      "home": "SUI",
+      "away": "NOR",
+      "homeScore": 3,
+      "awayScore": 2,
+      "overtime": false,
+      "status": "FINAL"
+    },
+    "GER-FIN": {
+      "home": "GER",
+      "away": "FIN",
+      "homeScore": 2,
+      "awayScore": 5,
+      "overtime": false,
+      "status": "FINAL"
+    },
+    "SVK-USA": {
+      "home": "SVK",
+      "away": "USA",
+      "homeScore": 3,
+      "awayScore": 4,
+      "overtime": false,
+      "status": "FINAL"
+    },
+    "CAN-LAT": {
+      "home": "CAN",
+      "away": "LAT",
+      "homeScore": 8,
+      "awayScore": 1,
+      "overtime": false,
+      "status": "FINAL"
+    },
+    "SUI-CZE": {
+      "home": "SUI",
+      "away": "CZE",
+      "homeScore": 1,
+      "awayScore": 4,
+      "overtime": false,
+      "status": "FINAL"
+    },
+    "FIN-USA": {
+      "home": "FIN",
+      "away": "USA",
+      "homeScore": 1,
+      "awayScore": 2,
+      "overtime": true,
+      "status": "FINAL"
+    },
+    "NOR-CAN": {
+      "home": "NOR",
+      "away": "CAN",
+      "homeScore": 1,
+      "awayScore": 7,
+      "overtime": false,
+      "status": "FINAL"
+    },
+    "SWE-GER": {
+      "home": "SWE",
+      "away": "GER",
+      "homeScore": 2,
+      "awayScore": 1,
+      "overtime": false,
+      "status": "FINAL"
+    }
+  }
+}
