@@ -17,16 +17,16 @@ games = []
 medal = {}
 for row in soup.find_all("tr"):
     text = " ".join(row.get_text(" ", strip=True).split())
-    phase_match = re.search(r"\b(PRE|BMG|GMG|QF|SF|REL)\\b", text)
+    phase_match = re.search(r"\b(PRE|BMG|GMG|QF|SF|REL)\b", text)
     if not phase_match:
         continue
     phase = phase_match.group(1)
-    team_match = re.search(r"\b([A-Z]{3})\\s*[-–]\\s*([A-Z]{3})\\b", text[phase_match.end():])
+    team_match = re.search(r"\b([A-Z]{3})\s*[-–]\s*([A-Z]{3})\b", text[phase_match.end():])
     teams = []
     if team_match:
         teams = [team_match.group(1), team_match.group(2)]
     elif phase in ("BMG", "GMG"):
-        teams = re.findall(r"\b(CAN|CZE|FIN|GER|LAT|NOR|SUI|SVK|SWE|USA)\\b", text)
+        teams = re.findall(r"\b(CAN|CZE|FIN|GER|LAT|NOR|SUI|SVK|SWE|USA)\b", text)
         teams = teams[-2:] if len(teams) >= 2 else []
 
     if phase in ("BMG", "GMG") and len(teams) == 2:
@@ -34,20 +34,20 @@ for row in soup.find_all("tr"):
 
     if len(teams) != 2 or not all(t in NAMES for t in teams):
         continue
-    completed = bool(re.search(r"\bCompleted\\b|\\bFinal\\b", text, re.I))
+    completed = bool(re.search(r"\bCompleted\b|\bFinal\b", text, re.I))
     if not completed:
         continue
     score_text = text[team_match.end() + phase_match.end():] if team_match else text
-    score_match = re.search(r"(\\d+)\\s*[-–]\\s*(\\d+)", score_text)
+    score_match = re.search(r"(\d+)\s*[-–]\s*(\d+)", score_text)
     if not score_match:
         # fallback: the first score pair in the row after the two team codes
-        score_match = re.search(r"(\\d+)\\s*[-–]\\s*(\\d+)", text)
+        score_match = re.search(r"(\d+)\s*[-–]\s*(\d+)", text)
     if not score_match:
         continue
     home_score, away_score = map(int, score_match.groups())
     # IIHF game rows list three period scores; a fourth period pair indicates OT.
-    period_pairs = re.findall(r"(\\d+)\\s*[-–]\\s*(\\d+)", text)
-    overtime = len(period_pairs) >= 4 or bool(re.search(r"\bOT\\b|Overtime|Shootout", text, re.I))
+    period_pairs = re.findall(r"(\d+)\s*[-–]\s*(\d+)", text)
+    overtime = len(period_pairs) >= 4 or bool(re.search(r"\bOT\b|Overtime|Shootout", text, re.I))
     games.append({"phase":phase,"home":teams[0],"away":teams[1],"homeScore":home_score,"awayScore":away_score,"overtime":overtime})
 
 results = {}
