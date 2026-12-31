@@ -90,8 +90,5 @@ function render(filter='all'){
 }
 document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render(b.dataset.filter)}));
 render();
-async function syncFinalScores(){try{const r=await fetch('data/results.json?ts='+Date.now(),{cache:'no-store'});if(!r.ok)return;const d=await r.json();games.forEach(g=>{const x=d.results&&d.results[g[3]+'-'+g[6]];if(x&&x.status==='FINAL'){g[10]=x.homeScore+'–'+x.awayScore+(x.overtime?' OT':'');g[11]='final';}});const names={CAN:['Canada','🇨🇦'],CZE:['Czechia','🇨🇿'],SUI:['Switzerland','🇨🇭'],NOR:['Norway','🇳🇴'],LAT:['Latvia','🇱🇻'],USA:['United States','🇺🇸'],FIN:['Finland','🇫🇮'],SWE:['Sweden','🇸🇪'],SVK:['Slovakia','🇸🇰'],GER:['Germany','🇩🇪']};[['bronze',27],['gold',28]].forEach(([key,i])=>{const pair=d.medalGames&&d.medalGames[key];if(pair&&pair.length===2&&names[pair[0]]&&names[pair[1]]){games[i][2]=names[pair[0]][0];games[i][3]=pair[0];games[i][4]=names[pair[0]][1];games[i][5]=names[pair[1]][0];games[i][6]=pair[1];games[i][7]=names[pair[1]][1];}});render(document.querySelector('.filter.active')?.dataset.filter||'all');}catch(e){console.warn(e)}}
-syncFinalScores();setInterval(syncFinalScores,60000);
-
 </script>
 </body></html>
