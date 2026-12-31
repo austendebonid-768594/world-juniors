@@ -1,5 +1,6 @@
 {
-  "updatedAt": "2026-12-30T22:00:00Z",
+  "updatedAt": "2026-12-31T12:59:37.836358+00:00",
+  "source": "https://realtime.iihf.com/gamestate/GetLatestScoresState/282",
   "results": {
     "CZE-NOR": {
       "home": "CZE",
@@ -54,7 +55,7 @@
       "away": "NOR",
       "homeScore": 3,
       "awayScore": 2,
-      "overtime": false,
+      "overtime": true,
       "status": "FINAL"
     },
     "GER-FIN": {
@@ -120,7 +121,15 @@
       "awayScore": 3,
       "overtime": false,
       "status": "FINAL"
+    },
+    "GER-SVK": {
+      "home": "GER",
+      "away": "SVK",
+      "homeScore": 2,
+      "awayScore": 3,
+      "overtime": true,
+      "status": "FINAL"
     }
   },
-  "source": "https://www.iihf.com/tournaments/2027/iihf-world-junior-championship-2027/games"
+  "medalGames": {}
 }
