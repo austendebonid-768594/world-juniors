@@ -1,18 +1,15 @@
-name: Sync official IIHF data and publish website
+name: Publish World Juniors website
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "*/5 * * * *"
   push:
     branches: [main]
     paths:
-      - "sync_iihf.py"
-      - ".github/workflows/sync.yml"
       - "index.html"
       - "standings.html"
       - "data/**"
+      - ".github/workflows/sync.yml"
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 concurrency:
@@ -23,29 +20,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Try to sync official IIHF data
-        id: sync
-        continue-on-error: true
-        run: |
-          pip install requests beautifulsoup4
-          python sync_iihf.py
-      - name: Keep script-generated data in the site data folder
-        if: steps.sync.outcome == 'success'
-        run: |
-          test -f data/results.json
-          test -f data/standings.json
-      - name: Commit refreshed data
-        run: |
-          if ! git diff --quiet -- data; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data
-            git commit -m "Sync latest official IIHF results and standings"
-            git push
-          fi
       - uses: actions/configure-pages@v5
         with:
           enablement: true
