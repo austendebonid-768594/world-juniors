@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 
 SOURCE = "https://realtime.iihf.com/gamestate/GetLatestScoresState/282"
 MIRROR = "https://canada-central.iihf.com/en/events/2027/wm20/schedule"
+NHL_SOURCE = "https://www.nhl.com/news/world-junior-championship-2027-schedule-results-television-tv"
 GROUPS = {
     "groupA": {"USA", "FIN", "SWE", "SVK", "GER"},
     "groupB": {"CAN", "CZE", "SUI", "NOR", "LAT"},
@@ -62,43 +63,98 @@ try:
 except (requests.RequestException, ValueError, TypeError, AttributeError) as error:
     print("IIHF live-data feed unavailable; trying the official schedule mirror:", error)
 
-# Backup: parse the official IIHF schedule mirror if the live-data feed fails.
+# Backup 1: parse the official IIHF schedule mirror.
 if found == 0:
-    response = requests.get(MIRROR, headers=headers, timeout=30)
+    try:
+        response = requests.get(MIRROR, headers=headers, timeout=30)
+        response.raise_for_status()
+        soup = BeautifulSoup(response.text, "html.parser")
+
+        def attr(card, name):
+            return card.get("data-" + name, "")
+
+        def score(card, selector):
+            node = card.select_one(selector)
+            if not node:
+                return None
+            value = node.get_text(" ", strip=True)
+            return int(value) if value.isdigit() else None
+
+        cards = soup.find_all("div", class_=lambda value: value and "b-card-schedule" in value)
+        for card in cards:
+            home = attr(card, "hometeam").upper()
+            away = attr(card, "guestteam").upper()
+            group = attr(card, "group").upper()
+            is_final = attr(card, "gameisfinal").lower() == "true"
+            overtime = (
+                attr(card, "gameisfinalovertime").lower() == "true"
+                or attr(card, "gameisfinalshootout").lower() == "true"
+            )
+            if not is_final or home not in NAMES or away not in NAMES or group not in ("A", "B"):
+                continue
+            hs, aws = score(card, ".js-homescore"), score(card, ".js-awayscore")
+            if hs is None or aws is None:
+                continue
+            results[home + "-" + away] = {
+                "home": home, "away": away,
+                "homeScore": hs, "awayScore": aws,
+                "overtime": overtime, "status": "FINAL"
+            }
+            found += 1
+    except (requests.RequestException, ValueError, TypeError, AttributeError) as error:
+        print("IIHF schedule mirror unavailable; trying NHL.com:", error)
+
+# Backup 2: NHL.com's World Juniors schedule/results article.
+# NHL lists the winning team first, so recover each fixture's original
+# home/away order from the website's schedule before saving the scores.
+if found == 0:
+    response = requests.get(NHL_SOURCE, headers=headers, timeout=30)
     response.raise_for_status()
     soup = BeautifulSoup(response.text, "html.parser")
-
-    def attr(card, name):
-        return card.get("data-" + name, "")
-
-    def score(card, selector):
-        node = card.select_one(selector)
-        if not node:
-            return None
-        value = node.get_text(" ", strip=True)
-        return int(value) if value.isdigit() else None
-
-    cards = soup.find_all("div", class_=lambda value: value and "b-card-schedule" in value)
-    for card in cards:
-        home = attr(card, "hometeam").upper()
-        away = attr(card, "guestteam").upper()
-        group = attr(card, "group").upper()
-        is_final = attr(card, "gameisfinal").lower() == "true"
-        overtime = (
-            attr(card, "gameisfinalovertime").lower() == "true"
-            or attr(card, "gameisfinalshootout").lower() == "true"
+    page_text = soup.get_text("\\n")
+    fixtures = {}
+    try:
+        with open("index.html", encoding="utf-8") as f:
+            site_html = f.read()
+        fixture_pattern = re.compile(
+            r"\\['[^']*','[^']*','[^']*','([A-Z0-9]+)','[^']*','[^']*','([A-Z0-9]+)'"
         )
-        if not is_final or home not in NAMES or away not in NAMES or group not in ("A", "B"):
+        for home, away in fixture_pattern.findall(site_html):
+            if home in NAMES and away in NAMES:
+                fixtures[frozenset((home, away))] = (home, away)
+    except OSError:
+        pass
+
+    code_by_name = {name.lower(): code for code, name in NAMES.items()}
+    code_by_name.update({"u.s.": "USA", "u.s.a.": "USA", "usa": "USA"})
+    final_pattern = re.compile(
+        r"^\\s*(United States|Czechia|Finland|Germany|Latvia|Norway|Slovakia|Sweden|Switzerland|Canada)\\s+(\\d+),\\s+"
+        r"(United States|Czechia|Finland|Germany|Latvia|Norway|Slovakia|Sweden|Switzerland|Canada)\\s+(\\d+)"
+        r"(?:\\s*\\((OT|SO)\\))?\\s*$",
+        re.IGNORECASE
+    )
+    for line in page_text.splitlines():
+        match = final_pattern.match(line.strip())
+        if not match:
             continue
-        hs, aws = score(card, ".js-homescore"), score(card, ".js-awayscore")
-        if hs is None or aws is None:
+        winner_name, winner_score, loser_name, loser_score, extra = match.groups()
+        winner = code_by_name[winner_name.lower()]
+        loser = code_by_name[loser_name.lower()]
+        fixture = fixtures.get(frozenset((winner, loser)))
+        if not fixture:
             continue
+        home, away = fixture
+        if home == winner:
+            hs, aws = int(winner_score), int(loser_score)
+        else:
+            hs, aws = int(loser_score), int(winner_score)
         results[home + "-" + away] = {
             "home": home, "away": away,
             "homeScore": hs, "awayScore": aws,
-            "overtime": overtime, "status": "FINAL"
+            "overtime": bool(extra), "status": "FINAL"
         }
         found += 1
+    print("NHL.com fallback:", found, "completed games parsed.")
 
 if not results:
     raise SystemExit("No confirmed IIHF final scores found; keeping existing published data.")
