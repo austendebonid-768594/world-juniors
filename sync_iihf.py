@@ -62,7 +62,7 @@ for card in cards:
 # Fallback for a mirror markup change: parse the IIHF scoreboard text.
 if found == 0:
     page_text = " ".join(soup.get_text(" ", strip=True).split())
-    pattern = re.compile(r"\\b([A-Z]{3})\\s+(\\d+)\\s+Final(?:\\s+(OT|SO))?\\s+(\\d+)\\s+([A-Z]{3})\\s+Group\\s+([AB])\\b")
+    pattern = re.compile(r"\b([A-Z]{3})\s+(\d+)\s+Final(?:\s+(OT|SO))?\s+(\d+)\s+([A-Z]{3})\s+Group\s+([AB])\b")
     for match in pattern.finditer(page_text):
         home, hs, extra, aws, away, group = match.groups()
         if home in NAMES and away in NAMES:
