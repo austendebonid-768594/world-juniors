@@ -32,11 +32,11 @@ jobs:
         run: |
           pip install requests beautifulsoup4
           python sync_iihf.py
-      - name: Update site data if sync succeeded
+      - name: Keep script-generated data in the site data folder
         if: steps.sync.outcome == 'success'
         run: |
-          if [ -f out/data/results.json ]; then cp out/data/results.json data/results.json; fi
-          if [ -f out/data/standings.json ]; then cp out/data/standings.json data/standings.json; fi
+          test -f data/results.json
+          test -f data/standings.json
       - name: Commit refreshed data
         run: |
           if ! git diff --quiet -- data; then
