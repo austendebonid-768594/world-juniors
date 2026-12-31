@@ -111,13 +111,13 @@ if found == 0:
     response = requests.get(NHL_SOURCE, headers=headers, timeout=30)
     response.raise_for_status()
     soup = BeautifulSoup(response.text, "html.parser")
-    page_text = soup.get_text("\\n")
+    page_text = soup.get_text("\n")
     fixtures = {}
     try:
         with open("index.html", encoding="utf-8") as f:
             site_html = f.read()
         fixture_pattern = re.compile(
-            r"\\['[^']*','[^']*','[^']*','([A-Z0-9]+)','[^']*','[^']*','([A-Z0-9]+)'"
+            r"\['[^']*','[^']*','[^']*','([A-Z0-9]+)','[^']*','[^']*','([A-Z0-9]+)'"
         )
         for home, away in fixture_pattern.findall(site_html):
             if home in NAMES and away in NAMES:
@@ -128,9 +128,9 @@ if found == 0:
     code_by_name = {name.lower(): code for code, name in NAMES.items()}
     code_by_name.update({"u.s.": "USA", "u.s.a.": "USA", "usa": "USA"})
     final_pattern = re.compile(
-        r"^\\s*(United States|Czechia|Finland|Germany|Latvia|Norway|Slovakia|Sweden|Switzerland|Canada)\\s+(\\d+),\\s+"
+        r"^\s*(United States|Czechia|Finland|Germany|Latvia|Norway|Slovakia|Sweden|Switzerland|Canada)\s+(\d+),\\s+"
         r"(United States|Czechia|Finland|Germany|Latvia|Norway|Slovakia|Sweden|Switzerland|Canada)\\s+(\\d+)"
-        r"(?:\\s*\\((OT|SO)\\))?\\s*$",
+        r"(?:\s*\((OT|SO)\))?\\s*$",
         re.IGNORECASE
     )
     for line in page_text.splitlines():
