@@ -2,7 +2,8 @@ import json, re, os, requests
 from bs4 import BeautifulSoup
 from datetime import datetime, timezone
 
-SOURCE = "https://canada-central.iihf.com/en/events/2027/wm20/schedule"
+SOURCE = "https://realtime.iihf.com/gamestate/GetLatestScoresState/282"
+MIRROR = "https://canada-central.iihf.com/en/events/2027/wm20/schedule"
 GROUPS = {
     "groupA": {"USA", "FIN", "SWE", "SVK", "GER"},
     "groupB": {"CAN", "CZE", "SUI", "NOR", "LAT"},
@@ -19,59 +20,85 @@ except (OSError, ValueError):
 results = previous.get("results", {}).copy()
 medal = previous.get("medalGames", {}).copy()
 
-response = requests.get(SOURCE, headers={"User-Agent":"Mozilla/5.0 (compatible; WorldJuniorsScoreSync/1.0)"}, timeout=30)
-response.raise_for_status()
-soup = BeautifulSoup(response.text, "html.parser")
-
-def attr(card, name):
-    return card.get("data-" + name, "")
-
-def score(card, selector):
-    node = card.select_one(selector)
-    if not node:
-        return None
-    value = node.get_text(" ", strip=True)
-    return int(value) if value.isdigit() else None
-
 found = 0
-# Read the official IIHF tournament schedule cards from IIHF's Canada mirror.
-# The main iihf.com host blocks automated requests; this mirror serves the same IIHF schedule.
-cards = soup.find_all("div", class_=lambda value: value and "b-card-schedule" in value)
-for card in cards:
-    home = attr(card, "hometeam").upper()
-    away = attr(card, "guestteam").upper()
-    group = attr(card, "group").upper()
-    is_final = attr(card, "gameisfinal").lower() == "true"
-    overtime = (
-        attr(card, "gameisfinalovertime").lower() == "true"
-        or attr(card, "gameisfinalshootout").lower() == "true"
-    )
-    if not is_final or home not in NAMES or away not in NAMES or group not in ("A", "B"):
-        continue
-    hs, aws = score(card, ".js-homescore"), score(card, ".js-awayscore")
-    if hs is None or aws is None:
-        continue
-    key = home + "-" + away
-    results[key] = {
-        "home": home, "away": away,
-        "homeScore": hs, "awayScore": aws,
-        "overtime": overtime, "status": "FINAL"
-    }
-    found += 1
+headers = {"User-Agent":"Mozilla/5.0 (compatible; WorldJuniorsScoreSync/1.0)"}
 
-# Fallback for a mirror markup change: parse the IIHF scoreboard text.
+# Use IIHF's own live-data endpoint. It returns all tournament games, but
+# only records explicitly marked FINAL are saved to the public website.
+try:
+    response = requests.get(SOURCE, headers=headers, timeout=25)
+    response.raise_for_status()
+    feed = response.json()
+    if isinstance(feed, dict):
+        games = feed.get("Games") or feed.get("games") or feed.get("Results") or []
+    else:
+        games = feed
+    for item in games:
+        status = str(item.get("Status", "")).upper()
+        if status != "FINAL":
+            continue
+        home_data = item.get("HomeTeam") or {}
+        away_data = item.get("GuestTeam") or item.get("AwayTeam") or {}
+        home = str(home_data.get("TeamCode", "")).upper()
+        away = str(away_data.get("TeamCode", "")).upper()
+        group = str(item.get("Group", "")).upper()
+        hs = home_data.get("Points")
+        aws = away_data.get("Points")
+        if home not in NAMES or away not in NAMES or group not in ("A", "B"):
+            continue
+        if hs is None or aws is None:
+            continue
+        overtime = bool(
+            item.get("IsOvertime")
+            or item.get("GameIsFinalOvertime")
+            or item.get("GameIsFinalShootout")
+        )
+        results[home + "-" + away] = {
+            "home": home, "away": away,
+            "homeScore": int(hs), "awayScore": int(aws),
+            "overtime": overtime, "status": "FINAL"
+        }
+        found += 1
+except (requests.RequestException, ValueError, TypeError, AttributeError) as error:
+    print("IIHF live-data feed unavailable; trying the official schedule mirror:", error)
+
+# Backup: parse the official IIHF schedule mirror if the live-data feed fails.
 if found == 0:
-    page_text = " ".join(soup.get_text(" ", strip=True).split())
-    pattern = re.compile(r"\b([A-Z]{3})\s+(\d+)\s+Final(?:\s+(OT|SO))?\s+(\d+)\s+([A-Z]{3})\s+Group\s+([AB])\b")
-    for match in pattern.finditer(page_text):
-        home, hs, extra, aws, away, group = match.groups()
-        if home in NAMES and away in NAMES:
-            results[home + "-" + away] = {
-                "home": home, "away": away,
-                "homeScore": int(hs), "awayScore": int(aws),
-                "overtime": bool(extra), "status": "FINAL"
-            }
-            found += 1
+    response = requests.get(MIRROR, headers=headers, timeout=30)
+    response.raise_for_status()
+    soup = BeautifulSoup(response.text, "html.parser")
+
+    def attr(card, name):
+        return card.get("data-" + name, "")
+
+    def score(card, selector):
+        node = card.select_one(selector)
+        if not node:
+            return None
+        value = node.get_text(" ", strip=True)
+        return int(value) if value.isdigit() else None
+
+    cards = soup.find_all("div", class_=lambda value: value and "b-card-schedule" in value)
+    for card in cards:
+        home = attr(card, "hometeam").upper()
+        away = attr(card, "guestteam").upper()
+        group = attr(card, "group").upper()
+        is_final = attr(card, "gameisfinal").lower() == "true"
+        overtime = (
+            attr(card, "gameisfinalovertime").lower() == "true"
+            or attr(card, "gameisfinalshootout").lower() == "true"
+        )
+        if not is_final or home not in NAMES or away not in NAMES or group not in ("A", "B"):
+            continue
+        hs, aws = score(card, ".js-homescore"), score(card, ".js-awayscore")
+        if hs is None or aws is None:
+            continue
+        results[home + "-" + away] = {
+            "home": home, "away": away,
+            "homeScore": hs, "awayScore": aws,
+            "overtime": overtime, "status": "FINAL"
+        }
+        found += 1
 
 if not results:
     raise SystemExit("No confirmed IIHF final scores found; keeping existing published data.")
