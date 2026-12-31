@@ -128,9 +128,9 @@ if found == 0:
     code_by_name = {name.lower(): code for code, name in NAMES.items()}
     code_by_name.update({"u.s.": "USA", "u.s.a.": "USA", "usa": "USA"})
     final_pattern = re.compile(
-        r"^\s*(United States|Czechia|Finland|Germany|Latvia|Norway|Slovakia|Sweden|Switzerland|Canada)\s+(\d+),\\s+"
-        r"(United States|Czechia|Finland|Germany|Latvia|Norway|Slovakia|Sweden|Switzerland|Canada)\\s+(\\d+)"
-        r"(?:\s*\((OT|SO)\))?\\s*$",
+        r"^\s*(United States|Czechia|Finland|Germany|Latvia|Norway|Slovakia|Sweden|Switzerland|Canada)\s+(\d+),\s+"
+        r"(United States|Czechia|Finland|Germany|Latvia|Norway|Slovakia|Sweden|Switzerland|Canada)\s+(\d+)"
+        r"(?:\s*\((OT|SO)\))?\s*$",
         re.IGNORECASE
     )
     for line in page_text.splitlines():
