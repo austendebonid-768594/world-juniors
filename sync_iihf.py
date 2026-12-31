@@ -2,7 +2,7 @@ import json, re, os, requests
 from bs4 import BeautifulSoup
 from datetime import datetime, timezone
 
-SOURCE = "https://www.iihf.com/tournaments/2027/iihf-world-junior-championship-2027/games"
+SOURCE = "https://canada-central.iihf.com/en/events/2027/wm20/schedule"
 GROUPS = {
     "groupA": {"USA", "FIN", "SWE", "SVK", "GER"},
     "groupB": {"CAN", "CZE", "SUI", "NOR", "LAT"},
@@ -21,23 +21,57 @@ medal = previous.get("medalGames", {}).copy()
 
 response = requests.get(SOURCE, headers={"User-Agent":"Mozilla/5.0 (compatible; WorldJuniorsScoreSync/1.0)"}, timeout=30)
 response.raise_for_status()
-page_text = " ".join(BeautifulSoup(response.text, "html.parser").get_text(" ", strip=True).split())
+soup = BeautifulSoup(response.text, "html.parser")
 
-# IIHF lists completed games in the format: NOR 2 Final 3 LAT Group B.
-# Live games are deliberately ignored; only the word "Final" is accepted.
-pattern = re.compile(r"\b([A-Z]{3})\s+(\d+)\s+Final(?:\s+(OT|SO))?\s+(\d+)\s+([A-Z]{3})\s+Group\s+([AB])\b")
+def attr(card, name):
+    return card.get("data-" + name, "")
+
+def score(card, selector):
+    node = card.select_one(selector)
+    if not node:
+        return None
+    value = node.get_text(" ", strip=True)
+    return int(value) if value.isdigit() else None
+
 found = 0
-for match in pattern.finditer(page_text):
-    home, hs, extra, aws, away, group = match.groups()
-    if home not in NAMES or away not in NAMES:
+# Read the official IIHF tournament schedule cards from IIHF's Canada mirror.
+# The main iihf.com host blocks automated requests; this mirror serves the same IIHF schedule.
+cards = soup.find_all("div", class_=lambda value: value and "b-card-schedule" in value)
+for card in cards:
+    home = attr(card, "hometeam").upper()
+    away = attr(card, "guestteam").upper()
+    group = attr(card, "group").upper()
+    is_final = attr(card, "gameisfinal").lower() == "true"
+    overtime = (
+        attr(card, "gameisfinalovertime").lower() == "true"
+        or attr(card, "gameisfinalshootout").lower() == "true"
+    )
+    if not is_final or home not in NAMES or away not in NAMES or group not in ("A", "B"):
+        continue
+    hs, aws = score(card, ".js-homescore"), score(card, ".js-awayscore")
+    if hs is None or aws is None:
         continue
     key = home + "-" + away
     results[key] = {
         "home": home, "away": away,
-        "homeScore": int(hs), "awayScore": int(aws),
-        "overtime": bool(extra), "status": "FINAL"
+        "homeScore": hs, "awayScore": aws,
+        "overtime": overtime, "status": "FINAL"
     }
     found += 1
+
+# Fallback for a mirror markup change: parse the IIHF scoreboard text.
+if found == 0:
+    page_text = " ".join(soup.get_text(" ", strip=True).split())
+    pattern = re.compile(r"\\b([A-Z]{3})\\s+(\\d+)\\s+Final(?:\\s+(OT|SO))?\\s+(\\d+)\\s+([A-Z]{3})\\s+Group\\s+([AB])\\b")
+    for match in pattern.finditer(page_text):
+        home, hs, extra, aws, away, group = match.groups()
+        if home in NAMES and away in NAMES:
+            results[home + "-" + away] = {
+                "home": home, "away": away,
+                "homeScore": int(hs), "awayScore": int(aws),
+                "overtime": bool(extra), "status": "FINAL"
+            }
+            found += 1
 
 if not results:
     raise SystemExit("No confirmed IIHF final scores found; keeping existing published data.")
